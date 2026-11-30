@@ -1,0 +1,24 @@
+name: Envoyer une notification
+on:
+workflow_dispatch:
+inputs:
+titre:
+description: "Titre" default: "Home Duo" message:
+description: "Message" required: true
+jobs :
+send:
+runs-on: ubuntu-latest steps:
+- name: Envoi via OneSignal
+env :
+ONESIGNAL_REST_API_KEY: $i1 sec
+TITRE: ${{ inputs. titre }}
+MESSAGE: ${{ inputs.message }
+run :
+jq -n --arg t "$TITRE"--arg m
+app_id: 'd8fed80e-46cb-4bf1-a
+included_segments: ["Subscrib
+headings: {en: $t, fr: $t}, contents: {en: $m, fr: $m}
+}' | curl -sS --fail-with-body
+- ﻿H "Authorization: Key $ONESI
+- ﻿H "Content-Type: application
+    –d @-
