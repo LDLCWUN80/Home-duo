@@ -1280,6 +1280,21 @@ function v23Del(id){if(!confirm('Supprimer ce souvenir pour vous deux ?'))return
 function v23Sv(tabs){var L=v23All();
  $('m').innerHTML=tabs+"<div class='card'><button class='btn' onclick='v23Add()'>➕ Ajouter des photos</button><p class='mu' style='margin:8px 0 0'>Toutes vos photos au même endroit (celles envoyées dans le tchat s’ajoutent toutes seules).</p></div>"+(L.length?"<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>"+L.map(function(d){return "<button onclick='v23View(\""+d.id+"\")' style='background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px;color:var(--tx);text-align:left'><img src='"+d.u+"' style='width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block'><div class='mu' style='margin-top:4px;font-size:12px'>"+esc(S.names[d.p]||'')+" · "+new Date(d.ts).toLocaleDateString('fr-FR')+"</div></button>"}).join('')+"</div>":"<div class='card'><p class='mu' style='margin:0'>Aucun souvenir pour l’instant.</p></div>")}
 
+/* v24 : activation des notifications fiable (la demande iPhone part directement du toucher) */
+function v13Notif(on){
+ if(!on){S.notif=false;save();render();try{OneSignalDeferred.push(function(OS){try{OS.User.PushSubscription.optOut()}catch(e){}})}catch(e){}return}
+ var ios=/iP(hone|ad|od)/.test(navigator.userAgent);
+ if(ios&&!navigator.standalone){alert('Sur iPhone, ouvre d’abord l’appli depuis son icône sur l’écran d’accueil (pas depuis Safari), puis coche cette case.');S.notif=false;save();render();return}
+ if(!S.code){alert('Connecte-toi d’abord à ton espace partagé.');S.notif=false;save();render();return}
+ if(!('Notification' in window)){alert('Ce téléphone ne permet pas les notifications ici. Il faut iOS 16.4 minimum et l’appli ouverte depuis l’écran d’accueil.');S.notif=false;save();render();return}
+ var fin=function(p){
+  if(p!='granted'){S.notif=false;save();render();alert(p=='denied'?'Les notifications sont bloquées. Va dans Réglages de l’iPhone > Notifications > Duo Home et autorise-les, puis recoche la case.':'Tu n’as pas accepté la demande. Recoche la case et appuie sur « Autoriser ».');return}
+  S.notif=true;save();render();
+  var ok=false;
+  try{OneSignalDeferred.push(function(OS){ok=true;try{OS.login(v18Me())}catch(e){}try{Promise.resolve(OS.User.PushSubscription.optIn()).catch(function(){})}catch(e){}})}catch(e){}
+  setTimeout(function(){if(!window.OneSignal){alert('Les notifications sont autorisées, mais le service d’envoi n’a pas chargé. Ferme complètement l’appli et rouvre-la avec une bonne connexion.')}},4000)};
+ try{var r=Notification.requestPermission(function(p){fin(p)});if(r&&r.then)r.then(fin)}catch(e){alert('Impossible de demander l’autorisation : '+(e&&e.message||e));S.notif=false;save();render()}}
+
 /* démarrage : jamais de page vide */
 function v9Fail(msg){var m=$('m');if(!m||(m.textContent.indexOf('Chargement')!=0&&m.textContent.trim()))return;m.innerHTML='<div class="card"><b>L’appli n’a pas pu démarrer.</b><p class="mu">'+esc(msg||'Erreur inconnue')+'</p><button class="btn" onclick="try{localStorage.removeItem(KEY)}catch(x){}location.reload()">Réinitialiser et relancer</button></div>'}
 window.addEventListener('error',function(e){v9Fail(e.message)});
