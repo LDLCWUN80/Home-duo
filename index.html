@@ -1295,6 +1295,21 @@ function v13Notif(on){
   setTimeout(function(){if(!window.OneSignal){alert('Les notifications sont autorisées, mais le service d’envoi n’a pas chargé. Ferme complètement l’appli et rouvre-la avec une bonne connexion.')}},4000)};
  try{var r=Notification.requestPermission(function(p){fin(p)});if(r&&r.then)r.then(fin)}catch(e){alert('Impossible de demander l’autorisation : '+(e&&e.message||e));S.notif=false;save();render()}}
 
+/* v25 : relais Cloudflare pour les notifications (Safari bloque l'appel direct à OneSignal) */
+function v25Relay(){try{return localStorage.getItem('duohome_relay')||''}catch(e){return ''}}
+var v25Old=v18Send;
+v18Send=function(title,body,cb){var r=v25Relay();if(!r||!S.code||S.cur==null)return v25Old(title,body,cb);
+ try{fetch(r,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({to:S.code+'_'+(1-S.cur),title:title,body:body,url:location.href.split('#')[0]})})
+  .then(function(x){return x.json().catch(function(){return{}}).then(function(j){if(cb){if(x.ok&&!(j.errors&&j.errors.length))cb(j.id?'Envoyée ✓ (elle doit la recevoir dans quelques secondes).':'Réponse : '+JSON.stringify(j).slice(0,200));else cb('Refusée : '+JSON.stringify(j.errors||j).slice(0,220))}})})
+  .catch(function(e){if(cb)cb('Le relais ne répond pas : '+e.message)})}catch(e){if(cb)cb('Erreur : '+e.message)}};
+var v25KS=v18KeySave;
+v18KeySave=function(){var v=(($('osk')||{}).value||'').trim(),o=$('osr');
+ if(/^https?:\/\//.test(v)){try{localStorage.setItem('duohome_relay',v)}catch(e){}if(DB&&S.code)try{DB.doc('rooms/'+S.code+'/cfg/relay').set({u:v}).catch(function(){})}catch(e){}if(o)o.textContent='Adresse enregistrée (et envoyée à l’autre téléphone) ✓';return}
+ if(!v){try{localStorage.removeItem('duohome_relay')}catch(e){}if(o)o.textContent='Adresse retirée.';return}
+ v25KS()};
+var v25Sub0=sub;sub=function(){v25Sub0();if(!DB||!S.code)return;UN.push(DB.doc('rooms/'+S.code+'/cfg/relay').onSnapshot(function(d){var x=d&&d.data&&d.data();if(x&&x.u){try{localStorage.setItem('duohome_relay',x.u)}catch(e){}}},function(){}))};
+var v25OT=optTop;optTop=function(){var t=v25OT();return t.replace(/<div class='card'><b>Notifications push<\/b>[\s\S]*?id='osr' style='margin-top:8px'><\/p><\/div>/,"<div class='card'><b>Notifications push</b><p class='mu'>Colle ici l’adresse de ton relais Cloudflare (https://…workers.dev), enregistre, puis teste. Elle est partagée automatiquement avec l’autre téléphone.</p><input id='osk' placeholder='https://xxxx.workers.dev' value='"+esc(v25Relay())+"' style='width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);box-sizing:border-box'><p></p><div class='row'><button class='btn' onclick='v18KeySave()'>Enregistrer</button><button class='btn alt' onclick='v18Test()'>Envoyer un test à l’autre</button></div><p class='mu' id='osr' style='margin-top:8px'></p></div>")};
+
 /* démarrage : jamais de page vide */
 function v9Fail(msg){var m=$('m');if(!m||(m.textContent.indexOf('Chargement')!=0&&m.textContent.trim()))return;m.innerHTML='<div class="card"><b>L’appli n’a pas pu démarrer.</b><p class="mu">'+esc(msg||'Erreur inconnue')+'</p><button class="btn" onclick="try{localStorage.removeItem(KEY)}catch(x){}location.reload()">Réinitialiser et relancer</button></div>'}
 window.addEventListener('error',function(e){v9Fail(e.message)});
